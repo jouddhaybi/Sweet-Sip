@@ -1,0 +1,329 @@
+:root {
+  --bg: #050505;
+  --card: #141214;
+  --pink: #ff3fa4;
+  --purple: #3b1a8f;
+  --yellow: #ffc928;
+  --cyan: #38c8ea;
+  --text: #fff;
+  --muted: #b9aeb8;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+  scroll-behavior: smooth;
+}
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Fredoka", "Cairo", system-ui, sans-serif;
+  line-height: 1.45;
+  background-image: radial-gradient(
+      circle at 20% 10%,
+      #1c0f1a 0,
+      transparent 40%
+    ),
+    radial-gradient(circle at 90% 60%, #0d1a20 0, transparent 40%);
+}
+html[lang="ar"] body {
+  font-family: "Cairo", "Fredoka", system-ui, sans-serif;
+}
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 18px 60px;
+}
+.hero {
+  position: relative;
+  text-align: center;
+  padding: 52px 0 26px;
+  overflow: hidden;
+}
+.d {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #0006;
+}
+.d::after {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: var(--bg);
+}
+.d1 {
+  width: 64px;
+  height: 64px;
+  left: 2%;
+  top: 60px;
+  background: var(--pink);
+  transform: rotate(-18deg);
+}
+.d2 {
+  width: 54px;
+  height: 54px;
+  right: 4%;
+  top: 70px;
+  background: var(--cyan);
+}
+.d3 {
+  width: 44px;
+  height: 44px;
+  left: 10%;
+  bottom: 6px;
+  background: var(--yellow);
+}
+.d4 {
+  width: 58px;
+  height: 58px;
+  right: 8%;
+  bottom: 0;
+  background: #7a3b1d;
+}
+.lang {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 0;
+  z-index: 2;
+  font: 600 1rem "Cairo", "Fredoka", sans-serif;
+  color: #111;
+  background: var(--cyan);
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 16px;
+  cursor: pointer;
+}
+.script {
+  font-family: "Kaushan Script", cursive;
+  color: var(--cyan);
+  font-size: 1.7rem;
+  margin: 0;
+  transform: rotate(-4deg);
+}
+.logo {
+  font-family: "Lilita One", sans-serif;
+  margin: 6px auto 0;
+  display: inline-block;
+  padding: 10px 26px 6px;
+  border-radius: 22px;
+  background: var(--pink);
+  color: #fff;
+  border: 5px solid #fff;
+  box-shadow: 0 0 0 5px var(--purple), 0 0 34px #ff3fa488;
+  line-height: 0.95;
+  text-shadow: 3px 3px 0 var(--purple);
+  -webkit-text-stroke: 1px var(--purple);
+  transform: rotate(-2deg);
+}
+.logo b {
+  display: block;
+  font-weight: 400;
+  font-size: clamp(2.8rem, 13vw, 4.6rem);
+  letter-spacing: 0.02em;
+}
+.logo i {
+  display: block;
+  font-style: normal;
+  font-size: clamp(1.9rem, 9vw, 3.1rem);
+}
+.tag {
+  font-family: "Kaushan Script", "Cairo", cursive;
+  color: var(--yellow);
+  font-size: 1.5rem;
+  margin: 18px 0 0;
+}
+html[lang="ar"] .tag {
+  font-family: "Cairo", sans-serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+}
+nav {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: #050505f2;
+  padding: 10px 0;
+  margin: 0 -18px;
+  border-bottom: 2px solid var(--purple);
+}
+nav div {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 18px;
+  scrollbar-width: none;
+}
+nav div::-webkit-scrollbar {
+  display: none;
+}
+nav button {
+  flex: none;
+  font: 500 1rem "Fredoka", "Cairo", sans-serif;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid #3a2a38;
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+html[lang="ar"] nav button {
+  font-family: "Cairo", sans-serif;
+}
+nav button[aria-pressed="true"] {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: #111;
+}
+button:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+h2 {
+  font-family: "Lilita One", "Cairo", sans-serif;
+  font-weight: 400;
+  font-size: 2.3rem;
+  margin: 34px 0 2px;
+  color: var(--yellow);
+  line-height: 1.2;
+}
+html[lang="ar"] h2 {
+  font-family: "Cairo", sans-serif;
+  font-weight: 700;
+}
+h2 span {
+  font-family: "Kaushan Script", "Cairo", cursive;
+  color: var(--cyan);
+  font-size: 1.3rem;
+  margin-inline-start: 10px;
+}
+html[lang="ar"] h2 span {
+  font-family: "Cairo", sans-serif;
+  font-weight: 600;
+}
+.note {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+.list {
+  display: grid;
+  gap: 12px;
+}
+.item {
+  display: grid;
+  grid-template-columns: 68px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  background: var(--card);
+  border: 2px solid #2b212a;
+  border-radius: 18px;
+  padding: 12px 14px;
+}
+.em {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  background: #000;
+  border: 2px solid var(--pink);
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  overflow: hidden;
+}
+.em img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.item h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.item p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.price {
+  text-align: end;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.usd {
+  font-family: "Lilita One", "Cairo", sans-serif;
+  color: var(--yellow);
+  font-size: 1.3rem;
+  display: block;
+}
+.lbp {
+  color: var(--cyan);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: block;
+}
+.flav {
+  background: var(--pink);
+  border-radius: 20px;
+  padding: 16px;
+  margin-top: 14px;
+  text-align: center;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 3px var(--purple);
+}
+.flav p {
+  margin: 0;
+  font-size: 1rem;
+}
+.msg {
+  text-align: center;
+  color: var(--muted);
+  padding: 60px 10px;
+  font-size: 1.1rem;
+}
+.msg button {
+  margin-top: 14px;
+  font: 600 1rem "Cairo", "Fredoka", sans-serif;
+  background: var(--pink);
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 20px;
+  cursor: pointer;
+}
+footer {
+  text-align: center;
+  margin-top: 44px;
+  color: var(--muted);
+}
+footer .script {
+  font-size: 1.5rem;
+  color: var(--yellow);
+}
+html[lang="ar"] footer .script {
+  font-family: "Cairo", sans-serif;
+  font-weight: 700;
+}
+footer a {
+  color: var(--pink);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .logo {
+    animation: wob 3.5s ease-in-out infinite alternate;
+  }
+  @keyframes wob {
+    to {
+      transform: rotate(2deg);
+    }
+  }
+}
