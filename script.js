@@ -2,6 +2,7 @@
 var CONFIG = {
   sheetUrl:
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRRiejCatJcQ7X7ae8bS83fGp3G4adJ0NaIg4D4u80nz9JnsUOY-Go2Alavi0Y8Q2s5fOCz77PRR-bl/pub?gid=1595696703&single=true&output=csv", // paste your published Google Sheet CSV link here
+  whatsapp: "", // shop WhatsApp number with country code, no + or spaces, e.g. "96170123456"
   lbpRate: 0, // e.g. 89500. Used only when a row has no price_lbp. 0 = don't auto-convert
   refreshSeconds: 120 // how often the page checks the sheet for changes (0 = only on load)
 };
@@ -17,6 +18,8 @@ var UI = {
     error: "Could not load the menu. Check your connection and try again.",
     retry: "Try again",
     lbp: "LBP",
+    order: "Order on WhatsApp",
+    msg: "Hi, I’d like to order:",
     setup: "Menu link not set yet. Add your Google Sheet link in index.html."
   },
   ar: {
@@ -29,6 +32,8 @@ var UI = {
     error: "تعذّر تحميل القائمة. تحقق من اتصالك وحاول مرة أخرى.",
     retry: "حاول مرة أخرى",
     lbp: "ل.ل",
+    order: "اطلب عبر واتساب",
+    msg: "مرحبًا، أود أن أطلب:",
     setup: "لم يتم ربط القائمة بعد. أضف رابط Google Sheet في الملف index.html."
   }
 };
@@ -141,6 +146,33 @@ function imgUrl(u) {
     u.match(/drive\.google\.com\/file\/d\/([^\/?]+)/) ||
     u.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([^&#]+)/);
   return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w400" : u;
+}
+function waBtn(o) {
+  if (!CONFIG.whatsapp) return "";
+  var u = num(o.price_usd),
+    l = num(o.price_lbp),
+    p = [];
+  if (l == null && u != null && CONFIG.lbpRate)
+    l = Math.round(u * CONFIG.lbpRate / 1000) * 1000;
+  if (u != null) p.push("$" + (u % 1 ? u.toFixed(2) : u));
+  if (l != null) p.push(l.toLocaleString("en-US") + " " + UI[lang].lbp);
+  var t =
+    UI[lang].msg +
+    "\n" +
+    tr(o, "name") +
+    (p.length ? " (" + p.join(" / ") + ")" : "");
+  var url =
+    "https://wa.me/" +
+    CONFIG.whatsapp.replace(/\D/g, "") +
+    "?text=" +
+    encodeURIComponent(t);
+  return (
+    '<a class="wa" href="' +
+    esc(url) +
+    '" target="_blank" rel="noopener">' +
+    esc(UI[lang].order) +
+    "</a>"
+  );
 }
 function mark(id) {
   tabs.querySelectorAll("button").forEach(function(b) {
@@ -265,7 +297,9 @@ function render() {
         (d ? "<p>" + esc(d) + "</p>" : "") +
         '</div><div class="price">' +
         prices(x) +
-        "</div></article>";
+        "</div>" +
+        waBtn(x) +
+        "</article>";
     });
     h +=
       "</div>" +
