@@ -2,7 +2,7 @@
 var CONFIG = {
   sheetUrl:
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRRiejCatJcQ7X7ae8bS83fGp3G4adJ0NaIg4D4u80nz9JnsUOY-Go2Alavi0Y8Q2s5fOCz77PRR-bl/pub?gid=1595696703&single=true&output=csv", // paste your published Google Sheet CSV link here
-  whatsapp: "", // shop WhatsApp number with country code, no + or spaces, e.g. "96170123456"
+  whatsapp: "96170028357", // shop WhatsApp number with country code, no + or spaces, e.g. "96170123456"
   lbpRate: 0, // e.g. 89500. Used only when a row has no price_lbp. 0 = don't auto-convert
   refreshSeconds: 120 // how often the page checks the sheet for changes (0 = only on load)
 };
