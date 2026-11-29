@@ -4,6 +4,7 @@ var CONFIG = {
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRRiejCatJcQ7X7ae8bS83fGp3G4adJ0NaIg4D4u80nz9JnsUOY-Go2Alavi0Y8Q2s5fOCz77PRR-bl/pub?gid=1595696703&single=true&output=csv", // paste your published Google Sheet CSV link here
   whatsapp: "96170028357", // shop WhatsApp number with country code, no + or spaces, e.g. "96170123456"
   lbpRate: 90000, // e.g. 89500. Used only when a row has no price_lbp. 0 = don't auto-convert
+  deliveryFeeLbp: 50000, // delivery fee in LBP added to every order
   refreshSeconds: 120 // how often the page checks the sheet for changes (0 = only on load)
 };
 /* ==================== */
@@ -18,8 +19,23 @@ var UI = {
     error: "Could not load the menu. Check your connection and try again.",
     retry: "Try again",
     lbp: "LBP",
-    order: "Order on WhatsApp",
-    msg: "Hi, I’d like to order:",
+    add: "Add to cart",
+    added: "Added ✓",
+    cart: "Your cart",
+    cartEmpty: "Your cart is empty",
+    subtotal: "Subtotal",
+    delivery: "Delivery",
+    total: "Total",
+    checkout: "Checkout",
+    back: "Back",
+    proceed: "Proceed",
+    receipt: "Receipt",
+    remove: "Remove",
+    close: "Close",
+    neworder: "New order",
+    openCart: "Open cart",
+    qtyUp: "Increase",
+    qtyDown: "Decrease",
     setup: "Menu link not set yet. Add your Google Sheet link in index.html."
   },
   ar: {
@@ -32,8 +48,23 @@ var UI = {
     error: "تعذّر تحميل القائمة. تحقق من اتصالك وحاول مرة أخرى.",
     retry: "حاول مرة أخرى",
     lbp: "ل.ل",
-    order: "اطلب عبر واتساب",
-    msg: "مرحبًا، أود أن أطلب:",
+    add: "أضف إلى السلة",
+    added: "تمت الإضافة ✓",
+    cart: "سلّتك",
+    cartEmpty: "سلّتك فارغة",
+    subtotal: "المجموع الفرعي",
+    delivery: "التوصيل",
+    total: "المجموع",
+    checkout: "إتمام الطلب",
+    back: "رجوع",
+    proceed: "متابعة",
+    receipt: "الفاتورة",
+    remove: "حذف",
+    close: "إغلاق",
+    neworder: "طلب جديد",
+    openCart: "فتح السلة",
+    qtyUp: "زيادة",
+    qtyDown: "إنقاص",
     setup: "لم يتم ربط القائمة بعد. أضف رابط Google Sheet في الملف index.html."
   }
 };
@@ -147,33 +178,231 @@ function imgUrl(u) {
     u.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([^&#]+)/);
   return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w400" : u;
 }
-function waBtn(o) {
-  if (!CONFIG.whatsapp) return "";
-  var u = num(o.price_usd),
-    l = num(o.price_lbp),
-    p = [];
+var CART_KEY = "sg-cart",
+  cart = [],
+  cartView = "cart";
+try {
+  var saved = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+  if (Array.isArray(saved))
+    cart = saved
+      .filter(function(x) {
+        return x && typeof x.c === "string" && typeof x.n === "string" && x.q >= 1;
+      })
+      .map(function(x) {
+        return { c: x.c, n: x.n, q: Math.min(99, Math.floor(x.q)) };
+      });
+} catch (e) {}
+var fab = document.getElementById("cartfab"),
+  badge = document.getElementById("badge"),
+  sheet = document.getElementById("sheet"),
+  cartbody = document.getElementById("cartbody"),
+  cartfoot = document.getElementById("cartfoot"),
+  closeBtn = document.getElementById("cartclose");
+function saveCart() {
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  } catch (e) {}
+}
+function unitLbp(o) {
+  var l = num(o.price_lbp),
+    u = num(o.price_usd);
   if (l == null && u != null && CONFIG.lbpRate)
     l = Math.round(u * CONFIG.lbpRate / 1000) * 1000;
-  if (u != null) p.push("$" + (u % 1 ? u.toFixed(2) : u));
-  if (l != null) p.push(l.toLocaleString("en-US") + " " + UI[lang].lbp);
-  var t =
-    UI[lang].msg +
-    "\n" +
-    tr(o, "name") +
-    (p.length ? " (" + p.join(" / ") + ")" : "");
-  var url =
-    "https://wa.me/" +
-    CONFIG.whatsapp.replace(/\D/g, "") +
-    "?text=" +
-    encodeURIComponent(t);
+  return l;
+}
+function money(n) {
+  return n.toLocaleString("en-US") + " " + UI[lang].lbp;
+}
+function usd(n) {
+  return "$" + n.toFixed(2);
+}
+function cartLines() {
+  if (!items) return null;
+  var kept = cart.filter(function(x) {
+    return items.some(function(o) {
+      return o.category === x.c && o.name === x.n;
+    });
+  });
+  if (kept.length !== cart.length) {
+    cart = kept;
+    saveCart();
+  }
+  return cart.map(function(x, i) {
+    var o = items.filter(function(o) {
+      return o.category === x.c && o.name === x.n;
+    })[0];
+    return { i: i, o: o, q: x.q, l: unitLbp(o) };
+  });
+}
+function totals(lines) {
+  var s = 0;
+  lines.forEach(function(x) {
+    if (x.l != null) s += x.l * x.q;
+  });
+  var d = CONFIG.deliveryFeeLbp || 0,
+    t = s + d;
+  return { sub: s, del: d, tot: t, usd: CONFIG.lbpRate ? t / CONFIG.lbpRate : null };
+}
+function orderText(lines, t) {
+  var u = UI[lang],
+    a = [u.neworder];
+  lines.forEach(function(x) {
+    a.push(x.q + " × " + tr(x.o, "name") + (x.l != null ? " — " + money(x.l * x.q) : ""));
+  });
+  a.push("");
+  a.push(u.subtotal + ": " + money(t.sub));
+  a.push(u.delivery + ": " + money(t.del));
+  a.push(u.total + ": " + money(t.tot) + (t.usd != null ? " (" + usd(t.usd) + ")" : ""));
+  return a.join("\n");
+}
+function waUrl(lines, t) {
   return (
-    '<a class="wa" href="' +
-    esc(url) +
-    '" target="_blank" rel="noopener">' +
-    esc(UI[lang].order) +
-    "</a>"
+    "https://wa.me/" +
+    String(CONFIG.whatsapp).replace(/\D/g, "") +
+    "?text=" +
+    encodeURIComponent(orderText(lines, t))
   );
 }
+function cartBtn(o) {
+  if (!CONFIG.whatsapp) return "";
+  return (
+    '<button class="add" type="button" data-c="' +
+    esc(o.category) +
+    '" data-n="' +
+    esc(o.name) +
+    '">' +
+    esc(UI[lang].add) +
+    "</button>"
+  );
+}
+function addItem(c, n) {
+  var f = cart.filter(function(x) {
+    return x.c === c && x.n === n;
+  })[0];
+  if (f) f.q = Math.min(99, f.q + 1);
+  else cart.push({ c: c, n: n, q: 1 });
+  saveCart();
+  cartRefresh();
+}
+function row(label, val, cls) {
+  return '<div class="sum ' + (cls || "") + '"><span>' + esc(label) + '</span><span dir="ltr">' + val + "</span></div>";
+}
+function renderCart() {
+  var u = UI[lang],
+    lines = cartLines(),
+    h = "",
+    f = "";
+  if (lines && !lines.length) cartView = "cart";
+  document.getElementById("cart-title").textContent = cartView === "receipt" ? u.receipt : u.cart;
+  closeBtn.setAttribute("aria-label", u.close);
+  if (!lines) {
+    cartbody.innerHTML = '<div class="msg">' + esc(u.loading) + "</div>";
+    cartfoot.innerHTML = "";
+    return;
+  }
+  if (!lines.length) {
+    cartbody.innerHTML = '<div class="msg">' + esc(u.cartEmpty) + "</div>";
+    cartfoot.innerHTML = "";
+    return;
+  }
+  var t = totals(lines);
+  if (cartView === "cart") {
+    lines.forEach(function(x) {
+      h +=
+        '<div class="crow"><div class="cn"><b>' + esc(tr(x.o, "name")) + "</b><span dir=\"ltr\">" +
+        (x.l != null ? money(x.l) : "—") + "</span></div>" +
+        '<button class="rm" type="button" data-act="rm" data-i="' + x.i + '" aria-label="' + esc(u.remove) + '">×</button>' +
+        '<div class="qty"><button type="button" data-act="dec" data-i="' + x.i + '" aria-label="' + esc(u.qtyDown) + '">−</button><span>' + x.q +
+        '</span><button type="button" data-act="inc" data-i="' + x.i + '" aria-label="' + esc(u.qtyUp) + '">+</button></div>' +
+        '<div class="cl" dir="ltr">' + (x.l != null ? money(x.l * x.q) : "—") + "</div></div>";
+    });
+    f = row(u.subtotal, money(t.sub)) +
+      '<button class="btn pri" type="button" data-act="checkout">' + esc(u.checkout) + "</button>";
+  } else {
+    lines.forEach(function(x) {
+      h += '<div class="rl"><span>' + x.q + " × " + esc(tr(x.o, "name")) + '</span><span dir="ltr">' +
+        (x.l != null ? money(x.l * x.q) : "—") + "</span></div>";
+    });
+    h += "<hr>" + row(u.subtotal, money(t.sub)) + row(u.delivery, money(t.del)) +
+      row(u.total, money(t.tot) + (t.usd != null ? '<small>' + usd(t.usd) + "</small>" : ""), "tot");
+    f = '<a class="btn go" href="' + esc(waUrl(lines, t)) + '" target="_blank" rel="noopener">' + esc(u.proceed) + "</a>" +
+      '<button class="btn sec" type="button" data-act="back">' + esc(u.back) + "</button>";
+  }
+  cartbody.innerHTML = h;
+  cartfoot.innerHTML = f;
+}
+function cartRefresh() {
+  var n = cart.reduce(function(a, x) {
+    return a + x.q;
+  }, 0);
+  badge.textContent = n;
+  badge.hidden = !n;
+  fab.hidden = !CONFIG.whatsapp;
+  fab.setAttribute("aria-label", UI[lang].openCart);
+  if (!sheet.hidden) renderCart();
+}
+function openCart() {
+  cartView = "cart";
+  renderCart();
+  sheet.hidden = false;
+  document.body.classList.add("lock");
+  closeBtn.focus();
+}
+function closeCart() {
+  sheet.hidden = true;
+  document.body.classList.remove("lock");
+  fab.focus();
+}
+fab.onclick = openCart;
+menu.addEventListener("click", function(e) {
+  var b = e.target.closest(".add");
+  if (!b) return;
+  addItem(b.dataset.c, b.dataset.n);
+  b.textContent = UI[lang].added;
+  b.classList.add("ok");
+  setTimeout(function() {
+    b.textContent = UI[lang].add;
+    b.classList.remove("ok");
+  }, 1000);
+});
+sheet.addEventListener("click", function(e) {
+  if (e.target === sheet) {
+    closeCart();
+    return;
+  }
+  var b = e.target.closest("[data-act],.go");
+  if (!b) return;
+  if (b.classList.contains("go")) {
+    setTimeout(function() {
+      cart = [];
+      saveCart();
+      closeCart();
+      cartRefresh();
+    }, 400);
+    return;
+  }
+  var a = b.dataset.act,
+    i = +b.dataset.i;
+  if (a === "close") closeCart();
+  else if (a === "checkout") {
+    cartView = "receipt";
+    renderCart();
+  } else if (a === "back") {
+    cartView = "cart";
+    renderCart();
+  } else {
+    if (a === "inc" && cart[i]) cart[i].q = Math.min(99, cart[i].q + 1);
+    else if (a === "dec" && cart[i]) {
+      cart[i].q--;
+      if (cart[i].q < 1) cart.splice(i, 1);
+    } else if (a === "rm") cart.splice(i, 1);
+    saveCart();
+    cartRefresh();
+  }
+});
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape" && !sheet.hidden) closeCart();
+});
 function mark(id) {
   tabs.querySelectorAll("button").forEach(function(b) {
     b.setAttribute("aria-pressed", b.dataset.id == id);
@@ -205,6 +434,7 @@ function render() {
   document.getElementById("love").textContent = u.love;
   document.getElementById("follow").textContent = u.follow;
   document.getElementById("lang").textContent = u.toggle;
+  cartRefresh();
   if (!items) return;
   if (!items.length) {
     say("empty");
@@ -298,7 +528,7 @@ function render() {
         '</div><div class="price">' +
         prices(x) +
         "</div>" +
-        waBtn(x) +
+        cartBtn(x) +
         "</article>";
     });
     h +=
