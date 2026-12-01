@@ -40,18 +40,48 @@
       </footer>
     </div>
     <button class="cartfab" id="cartfab" type="button" hidden>
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"></path></svg>
+      <svg
+        viewBox="0 0 24 24"
+        width="26"
+        height="26"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="9" cy="20" r="1.5"></circle>
+        <circle cx="18" cy="20" r="1.5"></circle>
+        <path
+          d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"
+        ></path>
+      </svg>
       <span class="badge" id="badge" hidden>0</span>
     </button>
-    <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="cart-title">
+    <div
+      class="sheet"
+      id="sheet"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cart-title"
+    >
       <div class="panel">
         <div class="phead">
           <h2 id="cart-title"></h2>
-          <button type="button" class="x" id="cartclose" data-act="close">×</button>
+          <button type="button" class="x" id="cartclose" data-act="close">
+            ×
+          </button>
         </div>
         <div class="pbody" id="cartbody"></div>
         <div class="pfoot" id="cartfoot"></div>
       </div>
+    </div>
+    <div class="lb" id="lb" hidden role="dialog" aria-modal="true">
+      <button type="button" class="x lbx" id="lbx">×</button>
+      <img id="lbimg" alt="" />
+      <p id="lbcap"></p>
     </div>
     <script src="script.js"></script>
   </body>

@@ -186,7 +186,9 @@ try {
   if (Array.isArray(saved))
     cart = saved
       .filter(function(x) {
-        return x && typeof x.c === "string" && typeof x.n === "string" && x.q >= 1;
+        return (
+          x && typeof x.c === "string" && typeof x.n === "string" && x.q >= 1
+        );
       })
       .map(function(x) {
         return { c: x.c, n: x.n, q: Math.min(99, Math.floor(x.q)) };
@@ -241,18 +243,33 @@ function totals(lines) {
   });
   var d = CONFIG.deliveryFeeLbp || 0,
     t = s + d;
-  return { sub: s, del: d, tot: t, usd: CONFIG.lbpRate ? t / CONFIG.lbpRate : null };
+  return {
+    sub: s,
+    del: d,
+    tot: t,
+    usd: CONFIG.lbpRate ? t / CONFIG.lbpRate : null
+  };
 }
 function orderText(lines, t) {
   var u = UI[lang],
     a = [u.neworder];
   lines.forEach(function(x) {
-    a.push(x.q + " × " + tr(x.o, "name") + (x.l != null ? " — " + money(x.l * x.q) : ""));
+    a.push(
+      x.q +
+        " × " +
+        tr(x.o, "name") +
+        (x.l != null ? " — " + money(x.l * x.q) : "")
+    );
   });
   a.push("");
   a.push(u.subtotal + ": " + money(t.sub));
   a.push(u.delivery + ": " + money(t.del));
-  a.push(u.total + ": " + money(t.tot) + (t.usd != null ? " (" + usd(t.usd) + ")" : ""));
+  a.push(
+    u.total +
+      ": " +
+      money(t.tot) +
+      (t.usd != null ? " (" + usd(t.usd) + ")" : "")
+  );
   return a.join("\n");
 }
 function waUrl(lines, t) {
@@ -285,7 +302,15 @@ function addItem(c, n) {
   cartRefresh();
 }
 function row(label, val, cls) {
-  return '<div class="sum ' + (cls || "") + '"><span>' + esc(label) + '</span><span dir="ltr">' + val + "</span></div>";
+  return (
+    '<div class="sum ' +
+    (cls || "") +
+    '"><span>' +
+    esc(label) +
+    '</span><span dir="ltr">' +
+    val +
+    "</span></div>"
+  );
 }
 function renderCart() {
   var u = UI[lang],
@@ -293,7 +318,8 @@ function renderCart() {
     h = "",
     f = "";
   if (lines && !lines.length) cartView = "cart";
-  document.getElementById("cart-title").textContent = cartView === "receipt" ? u.receipt : u.cart;
+  document.getElementById("cart-title").textContent =
+    cartView === "receipt" ? u.receipt : u.cart;
   closeBtn.setAttribute("aria-label", u.close);
   if (!lines) {
     cartbody.innerHTML = '<div class="msg">' + esc(u.loading) + "</div>";
@@ -309,24 +335,66 @@ function renderCart() {
   if (cartView === "cart") {
     lines.forEach(function(x) {
       h +=
-        '<div class="crow"><div class="cn"><b>' + esc(tr(x.o, "name")) + "</b><span dir=\"ltr\">" +
-        (x.l != null ? money(x.l) : "—") + "</span></div>" +
-        '<button class="rm" type="button" data-act="rm" data-i="' + x.i + '" aria-label="' + esc(u.remove) + '">×</button>' +
-        '<div class="qty"><button type="button" data-act="dec" data-i="' + x.i + '" aria-label="' + esc(u.qtyDown) + '">−</button><span>' + x.q +
-        '</span><button type="button" data-act="inc" data-i="' + x.i + '" aria-label="' + esc(u.qtyUp) + '">+</button></div>' +
-        '<div class="cl" dir="ltr">' + (x.l != null ? money(x.l * x.q) : "—") + "</div></div>";
+        '<div class="crow"><div class="cn"><b>' +
+        esc(tr(x.o, "name")) +
+        '</b><span dir="ltr">' +
+        (x.l != null ? money(x.l) : "—") +
+        "</span></div>" +
+        '<button class="rm" type="button" data-act="rm" data-i="' +
+        x.i +
+        '" aria-label="' +
+        esc(u.remove) +
+        '">×</button>' +
+        '<div class="qty"><button type="button" data-act="dec" data-i="' +
+        x.i +
+        '" aria-label="' +
+        esc(u.qtyDown) +
+        '">−</button><span>' +
+        x.q +
+        '</span><button type="button" data-act="inc" data-i="' +
+        x.i +
+        '" aria-label="' +
+        esc(u.qtyUp) +
+        '">+</button></div>' +
+        '<div class="cl" dir="ltr">' +
+        (x.l != null ? money(x.l * x.q) : "—") +
+        "</div></div>";
     });
-    f = row(u.subtotal, money(t.sub)) +
-      '<button class="btn pri" type="button" data-act="checkout">' + esc(u.checkout) + "</button>";
+    f =
+      row(u.subtotal, money(t.sub)) +
+      '<button class="btn pri" type="button" data-act="checkout">' +
+      esc(u.checkout) +
+      "</button>";
   } else {
     lines.forEach(function(x) {
-      h += '<div class="rl"><span>' + x.q + " × " + esc(tr(x.o, "name")) + '</span><span dir="ltr">' +
-        (x.l != null ? money(x.l * x.q) : "—") + "</span></div>";
+      h +=
+        '<div class="rl"><span>' +
+        x.q +
+        " × " +
+        esc(tr(x.o, "name")) +
+        '</span><span dir="ltr">' +
+        (x.l != null ? money(x.l * x.q) : "—") +
+        "</span></div>";
     });
-    h += "<hr>" + row(u.subtotal, money(t.sub)) + row(u.delivery, money(t.del)) +
-      row(u.total, money(t.tot) + (t.usd != null ? '<small>' + usd(t.usd) + "</small>" : ""), "tot");
-    f = '<a class="btn go" href="' + esc(waUrl(lines, t)) + '" target="_blank" rel="noopener">' + esc(u.proceed) + "</a>" +
-      '<button class="btn sec" type="button" data-act="back">' + esc(u.back) + "</button>";
+    h +=
+      "<hr>" +
+      row(u.subtotal, money(t.sub)) +
+      row(u.delivery, money(t.del)) +
+      row(
+        u.total,
+        money(t.tot) +
+          (t.usd != null ? "<small>" + usd(t.usd) + "</small>" : ""),
+        "tot"
+      );
+    f =
+      '<a class="btn go" href="' +
+      esc(waUrl(lines, t)) +
+      '" target="_blank" rel="noopener">' +
+      esc(u.proceed) +
+      "</a>" +
+      '<button class="btn sec" type="button" data-act="back">' +
+      esc(u.back) +
+      "</button>";
   }
   cartbody.innerHTML = h;
   cartfoot.innerHTML = f;
@@ -510,7 +578,16 @@ function render() {
         em = esc(x.emoji || "🍩"),
         d = tr(x, "description");
       h +=
-        '<article class="item"><div class="em">' +
+        '<article class="item">' +
+        (im
+          ? '<button type="button" class="em zoom" data-src="' +
+            esc(im.replace("sz=w400", "sz=w1200")) +
+            '" data-small="' +
+            esc(im) +
+            '" data-alt="' +
+            esc(tr(x, "name")) +
+            '">'
+          : '<div class="em">') +
         (im
           ? '<img src="' +
             esc(im) +
@@ -520,7 +597,7 @@ function render() {
             em +
             '">'
           : '<span aria-hidden="true">' + em + "</span>") +
-        "</div>" +
+        (im ? "</button>" : "</div>") +
         "<div><h3>" +
         esc(tr(x, "name")) +
         "</h3>" +
@@ -580,3 +657,36 @@ if (CONFIG.refreshSeconds > 0) {
     if (!document.hidden) load(true);
   }, CONFIG.refreshSeconds * 1000);
 }
+var lb = document.getElementById("lb"),
+  lbimg = document.getElementById("lbimg"),
+  lbcap = document.getElementById("lbcap"),
+  lbx = document.getElementById("lbx"),
+  lastZoom = null;
+function openLb(b) {
+  lastZoom = b;
+  lbimg.onerror = function() {
+    lbimg.onerror = null;
+    lbimg.src = b.dataset.small;
+  };
+  lbimg.src = b.dataset.src;
+  lbimg.alt = b.dataset.alt;
+  lbcap.textContent = b.dataset.alt;
+  lbx.setAttribute("aria-label", UI[lang].close);
+  lb.hidden = false;
+  document.body.classList.add("lock");
+  lbx.focus();
+}
+function closeLb() {
+  lb.hidden = true;
+  lbimg.removeAttribute("src");
+  document.body.classList.remove("lock");
+  if (lastZoom) lastZoom.focus();
+}
+menu.addEventListener("click", function(e) {
+  var b = e.target.closest(".zoom");
+  if (b) openLb(b);
+});
+lb.addEventListener("click", closeLb);
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape" && !lb.hidden) closeLb();
+});
