@@ -494,14 +494,18 @@ function say(key, retry) {
       load();
     };
 }
+function setText(id, t) {
+  var el = document.getElementById(id);
+  if (el) el.textContent = t;
+}
 function render() {
   var u = UI[lang];
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  document.getElementById("tag").textContent = u.tag;
-  document.getElementById("love").textContent = u.love;
-  document.getElementById("follow").textContent = u.follow;
-  document.getElementById("lang").textContent = u.toggle;
+  setText("tag", u.tag);
+  setText("love", u.love);
+  setText("follow", u.follow);
+  setText("lang", u.toggle);
   cartRefresh();
   if (!items) return;
   if (!items.length) {
@@ -641,13 +645,15 @@ function load(quiet) {
       if (!items && !quiet) say("error", true);
     });
 }
-document.getElementById("lang").onclick = function() {
-  lang = lang === "en" ? "ar" : "en";
-  try {
-    localStorage.setItem("sg-lang", lang);
-  } catch (e) {}
-  render();
-};
+var langBtn = document.getElementById("lang");
+if (langBtn)
+  langBtn.onclick = function() {
+    lang = lang === "en" ? "ar" : "en";
+    try {
+      localStorage.setItem("sg-lang", lang);
+    } catch (e) {}
+    render();
+  };
 render();
 if (!items)
   menu.innerHTML = '<div class="msg">' + esc(UI[lang].loading) + "</div>";

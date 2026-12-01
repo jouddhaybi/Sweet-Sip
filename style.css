@@ -50,7 +50,9 @@ html[lang="ar"] body {
 }
 
 .homeImg {
+  display: block;
   width: 100%;
+  height: auto;
 }
 .lang {
   position: absolute;
