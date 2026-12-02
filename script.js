@@ -36,6 +36,10 @@ var UI = {
     openCart: "Open cart",
     qtyUp: "Increase",
     qtyDown: "Decrease",
+    tpAsk: "Would you like to add toppings?",
+    tpPick: "Choose your toppings",
+    yes: "Yes",
+    no: "No",
     setup: "Menu link not set yet. Add your Google Sheet link in index.html."
   },
   ar: {
@@ -65,6 +69,10 @@ var UI = {
     openCart: "فتح السلة",
     qtyUp: "زيادة",
     qtyDown: "إنقاص",
+    tpAsk: "هل تريد إضافة إضافات؟",
+    tpPick: "اختر الإضافات",
+    yes: "نعم",
+    no: "لا",
     setup: "لم يتم ربط القائمة بعد. أضف رابط Google Sheet في الملف index.html."
   }
 };
@@ -186,12 +194,19 @@ try {
   if (Array.isArray(saved))
     cart = saved
       .filter(function(x) {
-        return (
-          x && typeof x.c === "string" && typeof x.n === "string" && x.q >= 1
-        );
+        return x && typeof x.c === "string" && typeof x.n === "string" && x.q >= 1;
       })
       .map(function(x) {
-        return { c: x.c, n: x.n, q: Math.min(99, Math.floor(x.q)) };
+        return {
+          c: x.c,
+          n: x.n,
+          q: Math.min(99, Math.floor(x.q)),
+          t: Array.isArray(x.t)
+            ? x.t.filter(function(s) {
+                return typeof s === "string";
+              })
+            : []
+        };
       });
 } catch (e) {}
 var fab = document.getElementById("cartfab"),
@@ -205,6 +220,11 @@ function saveCart() {
     localStorage.setItem(CART_KEY, JSON.stringify(cart));
   } catch (e) {}
 }
+function findItem(c, n) {
+  return (items || []).filter(function(o) {
+    return o.category === c && o.name === n;
+  })[0];
+}
 function unitLbp(o) {
   var l = num(o.price_lbp),
     u = num(o.price_usd);
@@ -212,6 +232,66 @@ function unitLbp(o) {
     l = Math.round(u * CONFIG.lbpRate / 1000) * 1000;
   return l;
 }
+/* ---- toppings ---- */
+function splitTop(s) {
+  s = String(s || "").trim();
+  if (!s) return [];
+  var parts = /\s[-–—]\s|[;|\n]/.test(s)
+    ? s.split(/\s+[-–—]\s+|[;|\n]+/)
+    : s.split(/[,،]+/);
+  return parts
+    .map(function(x) {
+      return x.trim().replace(/^[-–—]\s*/, "");
+    })
+    .filter(Boolean);
+}
+function parsePrice(s) {
+  var t = s.trim();
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t))
+    return { lbp: parseInt(t.replace(/[.,]/g, ""), 10) };
+  var n = parseFloat(t.replace(/,/g, ""));
+  if (isNaN(n)) return {};
+  return n >= 1000 ? { lbp: Math.round(n) } : { usd: n };
+}
+function splitPrice(x) {
+  var m = x.match(/^(.*?)(?:\s*[:=]\s*|\s+)(\d[\d.,]*)\s*$/);
+  if (!m) return { n: x };
+  var p = parsePrice(m[2]);
+  return { n: m[1].trim(), lbp: p.lbp, usd: p.usd };
+}
+function toppingList(o) {
+  var raw = (o.toppings || "").trim();
+  if (/^(yes|no|true|false|1|0)$/i.test(raw)) return [];
+  var ar = splitTop(o.toppings_ar);
+  return splitTop(raw).map(function(x, i) {
+    var p = splitPrice(x);
+    return {
+      n: p.n,
+      ar: ar[i] ? splitPrice(ar[i]).n : "",
+      lbp: p.lbp != null ? p.lbp : null,
+      usd: p.usd != null ? p.usd : null
+    };
+  });
+}
+function wantsTop(o) {
+  var v = o.add_toppings || "";
+  if (!v && /^(yes|no|true|false|1|0)$/i.test((o.toppings || "").trim()))
+    v = o.toppings;
+  return /^(yes|y|true|1|نعم)$/i.test(v.trim()) && toppingList(o).length > 0;
+}
+function tName(t) {
+  return lang === "ar" && t.ar ? t.ar : t.n;
+}
+function tLbp(t) {
+  if (t.lbp != null) return t.lbp;
+  return t.usd != null && CONFIG.lbpRate
+    ? Math.round(t.usd * CONFIG.lbpRate / 1000) * 1000
+    : 0;
+}
+function lineKey(t) {
+  return t.slice().sort().join("|");
+}
+/* ---- money ---- */
 function money(n) {
   return n.toLocaleString("en-US") + " " + UI[lang].lbp;
 }
@@ -220,21 +300,36 @@ function usd(n) {
 }
 function cartLines() {
   if (!items) return null;
-  var kept = cart.filter(function(x) {
-    return items.some(function(o) {
-      return o.category === x.c && o.name === x.n;
-    });
+  var before = cart.length,
+    changed = false,
+    out = [];
+  cart = cart.filter(function(x) {
+    return findItem(x.c, x.n);
   });
-  if (kept.length !== cart.length) {
-    cart = kept;
-    saveCart();
-  }
-  return cart.map(function(x, i) {
-    var o = items.filter(function(o) {
-      return o.category === x.c && o.name === x.n;
-    })[0];
-    return { i: i, o: o, q: x.q, l: unitLbp(o) };
+  if (cart.length !== before) changed = true;
+  cart.forEach(function(x, i) {
+    var o = findItem(x.c, x.n),
+      tops = toppingList(o).filter(function(t) {
+        return x.t.indexOf(t.n) > -1;
+      });
+    if (tops.length !== x.t.length) {
+      x.t = tops.map(function(t) {
+        return t.n;
+      });
+      changed = true;
+    }
+    var l = unitLbp(o);
+    if (l != null)
+      tops.forEach(function(t) {
+        l += tLbp(t);
+      });
+    out.push({ i: i, o: o, q: x.q, l: l, tops: tops });
   });
+  if (changed) saveCart();
+  return out;
+}
+function topText(x) {
+  return x.tops.map(tName).join(lang === "ar" ? "، " : ", ");
 }
 function totals(lines) {
   var s = 0;
@@ -243,12 +338,7 @@ function totals(lines) {
   });
   var d = CONFIG.deliveryFeeLbp || 0,
     t = s + d;
-  return {
-    sub: s,
-    del: d,
-    tot: t,
-    usd: CONFIG.lbpRate ? t / CONFIG.lbpRate : null
-  };
+  return { sub: s, del: d, tot: t, usd: CONFIG.lbpRate ? t / CONFIG.lbpRate : null };
 }
 function orderText(lines, t) {
   var u = UI[lang],
@@ -258,18 +348,14 @@ function orderText(lines, t) {
       x.q +
         " × " +
         tr(x.o, "name") +
+        (x.tops.length ? " (+ " + topText(x) + ")" : "") +
         (x.l != null ? " — " + money(x.l * x.q) : "")
     );
   });
   a.push("");
   a.push(u.subtotal + ": " + money(t.sub));
   a.push(u.delivery + ": " + money(t.del));
-  a.push(
-    u.total +
-      ": " +
-      money(t.tot) +
-      (t.usd != null ? " (" + usd(t.usd) + ")" : "")
-  );
+  a.push(u.total + ": " + money(t.tot) + (t.usd != null ? " (" + usd(t.usd) + ")" : ""));
   return a.join("\n");
 }
 function waUrl(lines, t) {
@@ -292,25 +378,18 @@ function cartBtn(o) {
     "</button>"
   );
 }
-function addItem(c, n) {
-  var f = cart.filter(function(x) {
-    return x.c === c && x.n === n;
-  })[0];
+function addItem(c, n, t) {
+  var k = lineKey(t),
+    f = cart.filter(function(x) {
+      return x.c === c && x.n === n && lineKey(x.t) === k;
+    })[0];
   if (f) f.q = Math.min(99, f.q + 1);
-  else cart.push({ c: c, n: n, q: 1 });
+  else cart.push({ c: c, n: n, q: 1, t: t.slice() });
   saveCart();
   cartRefresh();
 }
 function row(label, val, cls) {
-  return (
-    '<div class="sum ' +
-    (cls || "") +
-    '"><span>' +
-    esc(label) +
-    '</span><span dir="ltr">' +
-    val +
-    "</span></div>"
-  );
+  return '<div class="sum ' + (cls || "") + '"><span>' + esc(label) + '</span><span dir="ltr">' + val + "</span></div>";
 }
 function renderCart() {
   var u = UI[lang],
@@ -318,8 +397,7 @@ function renderCart() {
     h = "",
     f = "";
   if (lines && !lines.length) cartView = "cart";
-  document.getElementById("cart-title").textContent =
-    cartView === "receipt" ? u.receipt : u.cart;
+  document.getElementById("cart-title").textContent = cartView === "receipt" ? u.receipt : u.cart;
   closeBtn.setAttribute("aria-label", u.close);
   if (!lines) {
     cartbody.innerHTML = '<div class="msg">' + esc(u.loading) + "</div>";
@@ -335,66 +413,26 @@ function renderCart() {
   if (cartView === "cart") {
     lines.forEach(function(x) {
       h +=
-        '<div class="crow"><div class="cn"><b>' +
-        esc(tr(x.o, "name")) +
-        '</b><span dir="ltr">' +
-        (x.l != null ? money(x.l) : "—") +
-        "</span></div>" +
-        '<button class="rm" type="button" data-act="rm" data-i="' +
-        x.i +
-        '" aria-label="' +
-        esc(u.remove) +
-        '">×</button>' +
-        '<div class="qty"><button type="button" data-act="dec" data-i="' +
-        x.i +
-        '" aria-label="' +
-        esc(u.qtyDown) +
-        '">−</button><span>' +
-        x.q +
-        '</span><button type="button" data-act="inc" data-i="' +
-        x.i +
-        '" aria-label="' +
-        esc(u.qtyUp) +
-        '">+</button></div>' +
-        '<div class="cl" dir="ltr">' +
-        (x.l != null ? money(x.l * x.q) : "—") +
-        "</div></div>";
+        '<div class="crow"><div class="cn"><b>' + esc(tr(x.o, "name")) + "</b>" +
+        (x.tops.length ? '<span class="tops">+ ' + esc(topText(x)) + "</span>" : "") +
+        '<span dir="ltr">' + (x.l != null ? money(x.l) : "—") + "</span></div>" +
+        '<button class="rm" type="button" data-act="rm" data-i="' + x.i + '" aria-label="' + esc(u.remove) + '">×</button>' +
+        '<div class="qty"><button type="button" data-act="dec" data-i="' + x.i + '" aria-label="' + esc(u.qtyDown) + '">−</button><span>' + x.q +
+        '</span><button type="button" data-act="inc" data-i="' + x.i + '" aria-label="' + esc(u.qtyUp) + '">+</button></div>' +
+        '<div class="cl" dir="ltr">' + (x.l != null ? money(x.l * x.q) : "—") + "</div></div>";
     });
-    f =
-      row(u.subtotal, money(t.sub)) +
-      '<button class="btn pri" type="button" data-act="checkout">' +
-      esc(u.checkout) +
-      "</button>";
+    f = row(u.subtotal, money(t.sub)) +
+      '<button class="btn pri" type="button" data-act="checkout">' + esc(u.checkout) + "</button>";
   } else {
     lines.forEach(function(x) {
-      h +=
-        '<div class="rl"><span>' +
-        x.q +
-        " × " +
-        esc(tr(x.o, "name")) +
-        '</span><span dir="ltr">' +
-        (x.l != null ? money(x.l * x.q) : "—") +
-        "</span></div>";
+      h += '<div class="rl"><span>' + x.q + " × " + esc(tr(x.o, "name")) +
+        (x.tops.length ? '<small class="rtops">+ ' + esc(topText(x)) + "</small>" : "") +
+        '</span><span dir="ltr">' + (x.l != null ? money(x.l * x.q) : "—") + "</span></div>";
     });
-    h +=
-      "<hr>" +
-      row(u.subtotal, money(t.sub)) +
-      row(u.delivery, money(t.del)) +
-      row(
-        u.total,
-        money(t.tot) +
-          (t.usd != null ? "<small>" + usd(t.usd) + "</small>" : ""),
-        "tot"
-      );
-    f =
-      '<a class="btn go" href="' +
-      esc(waUrl(lines, t)) +
-      '" target="_blank" rel="noopener">' +
-      esc(u.proceed) +
-      "</a>" +
-      '<button class="btn sec" type="button" data-act="back">' +
-      esc(u.back) +
-      "</button>";
+    h += "<hr>" + row(u.subtotal, money(t.sub)) + row(u.delivery, money(t.del)) +
+      row(u.total, money(t.tot) + (t.usd != null ? "<small>" + usd(t.usd) + "</small>" : ""), "tot");
+    f = '<a class="btn go" href="' + esc(waUrl(lines, t)) + '" target="_blank" rel="noopener">' + esc(u.proceed) + "</a>" +
+      '<button class="btn sec" type="button" data-act="back">' + esc(u.back) + "</button>";
   }
   cartbody.innerHTML = h;
   cartfoot.innerHTML = f;
@@ -408,6 +446,7 @@ function cartRefresh() {
   fab.hidden = !CONFIG.whatsapp;
   fab.setAttribute("aria-label", UI[lang].openCart);
   if (!sheet.hidden) renderCart();
+  if (!tp.hidden) renderTp();
 }
 function openCart() {
   cartView = "cart";
@@ -421,17 +460,112 @@ function closeCart() {
   document.body.classList.remove("lock");
   fab.focus();
 }
-fab.onclick = openCart;
-menu.addEventListener("click", function(e) {
-  var b = e.target.closest(".add");
+/* ---- toppings pop-up ---- */
+var tp = document.createElement("div");
+tp.className = "sheet";
+tp.hidden = true;
+tp.setAttribute("role", "dialog");
+tp.setAttribute("aria-modal", "true");
+tp.innerHTML =
+  '<div class="panel"><div class="phead"><h2 id="tp-title"></h2><button type="button" class="x" data-tp="close">×</button></div>' +
+  '<div class="pbody" id="tp-body"></div><div class="pfoot" id="tp-foot"></div></div>';
+document.body.appendChild(tp);
+var tpState = null;
+function flash(b) {
   if (!b) return;
-  addItem(b.dataset.c, b.dataset.n);
   b.textContent = UI[lang].added;
   b.classList.add("ok");
   setTimeout(function() {
     b.textContent = UI[lang].add;
     b.classList.remove("ok");
   }, 1000);
+}
+function openTp(o, b) {
+  tpState = { o: o, b: b, step: "ask", sel: [] };
+  renderTp();
+  tp.hidden = false;
+  document.body.classList.add("lock");
+}
+function closeTp() {
+  tp.hidden = true;
+  tpState = null;
+  document.body.classList.remove("lock");
+}
+function renderTp() {
+  if (!tpState) return;
+  var u = UI[lang],
+    o = tpState.o,
+    list = toppingList(o),
+    h = "",
+    f = "";
+  document.getElementById("tp-title").textContent = tr(o, "name");
+  if (tpState.step === "ask") {
+    h = '<p class="tpq">' + esc(u.tpAsk) + "</p>";
+    f = '<button class="btn pri" type="button" data-tp="yes">' + esc(u.yes) + "</button>" +
+      '<button class="btn sec" type="button" data-tp="no">' + esc(u.no) + "</button>";
+  } else {
+    h = '<p class="tpq">' + esc(u.tpPick) + '</p><div class="tplist">';
+    list.forEach(function(t, i) {
+      var l = tLbp(t);
+      h += '<label class="tpi"><input type="checkbox" data-i="' + i + '"' + (tpState.sel[i] ? " checked" : "") +
+        '><span class="tn">' + esc(tName(t)) + "</span>" +
+        (l ? '<span class="tpr" dir="ltr">+' + esc(money(l)) + "</span>" : "") + "</label>";
+    });
+    h += "</div>";
+    f = '<button class="btn pri" type="button" data-tp="add">' + esc(u.add) + "</button>" +
+      '<button class="btn sec" type="button" data-tp="back">' + esc(u.back) + "</button>";
+  }
+  document.getElementById("tp-body").innerHTML = h;
+  document.getElementById("tp-foot").innerHTML = f;
+}
+tp.addEventListener("click", function(e) {
+  if (e.target === tp) {
+    closeTp();
+    return;
+  }
+  var b = e.target.closest("[data-tp]");
+  if (!b || !tpState) return;
+  var a = b.dataset.tp,
+    o = tpState.o;
+  if (a === "close") closeTp();
+  else if (a === "yes") {
+    tpState.step = "pick";
+    renderTp();
+  } else if (a === "back") {
+    tpState.step = "ask";
+    renderTp();
+  } else if (a === "no" || a === "add") {
+    var picked =
+      a === "no"
+        ? []
+        : toppingList(o)
+            .filter(function(t, i) {
+              return tpState.sel[i];
+            })
+            .map(function(t) {
+              return t.n;
+            });
+    var btn = tpState.b;
+    closeTp();
+    addItem(o.category, o.name, picked);
+    flash(btn);
+  }
+});
+tp.addEventListener("change", function(e) {
+  if (tpState && e.target.type === "checkbox")
+    tpState.sel[+e.target.dataset.i] = e.target.checked;
+});
+fab.onclick = openCart;
+menu.addEventListener("click", function(e) {
+  var b = e.target.closest(".add");
+  if (!b) return;
+  var o = findItem(b.dataset.c, b.dataset.n);
+  if (o && wantsTop(o)) {
+    openTp(o, b);
+    return;
+  }
+  addItem(b.dataset.c, b.dataset.n, []);
+  flash(b);
 });
 sheet.addEventListener("click", function(e) {
   if (e.target === sheet) {
@@ -469,7 +603,9 @@ sheet.addEventListener("click", function(e) {
   }
 });
 document.addEventListener("keydown", function(e) {
-  if (e.key === "Escape" && !sheet.hidden) closeCart();
+  if (e.key !== "Escape") return;
+  if (!tp.hidden) closeTp();
+  else if (!sheet.hidden) closeCart();
 });
 function mark(id) {
   tabs.querySelectorAll("button").forEach(function(b) {

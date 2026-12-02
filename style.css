@@ -1,12 +1,14 @@
 :root {
-  --bg: #050505;
-  --card: #141214;
-  --pink: #ff3fa4;
-  --purple: #3b1a8f;
-  --yellow: #ffc928;
-  --cyan: #38c8ea;
+  --bg: #080607;
+  --card: #150a10;
+  --pink: #d9187f;
+  --glow: #ff57ae;
+  --plum: #7a0a45;
+  --yellow: #ffc21f;
+  --cream: #fbe7c6;
   --text: #fff;
-  --muted: #b9aeb8;
+  --muted: #bfa9b3;
+  --line: #4d1c33;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -29,10 +31,10 @@ body {
   line-height: 1.45;
   background-image: radial-gradient(
       circle at 20% 10%,
-      #1c0f1a 0,
+      #2e0413 0,
       transparent 40%
     ),
-    radial-gradient(circle at 90% 60%, #0d1a20 0, transparent 40%);
+    radial-gradient(circle at 90% 60%, #1f0a12 0, transparent 40%);
 }
 html[lang="ar"] body {
   font-family: "Cairo", "Fredoka", system-ui, sans-serif;
@@ -60,8 +62,8 @@ html[lang="ar"] body {
   inset-inline-end: 0;
   z-index: 2;
   font: 600 1rem "Cairo", "Fredoka", sans-serif;
-  color: #111;
-  background: var(--cyan);
+  color: #1a0b00;
+  background: var(--yellow);
   border: 0;
   border-radius: 999px;
   padding: 7px 16px;
@@ -69,7 +71,7 @@ html[lang="ar"] body {
 }
 .script {
   font-family: "Kaushan Script", cursive;
-  color: var(--cyan);
+  color: var(--cream);
   font-size: 1.7rem;
   margin: 0;
   transform: rotate(-4deg);
@@ -84,10 +86,10 @@ nav {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 5;
-  background: #050505f2;
+  background: #080607f2;
   padding: 10px 0;
   /* margin: 0 -18px; */
-  border-bottom: 2px solid var(--purple);
+  border-bottom: 2px solid var(--plum);
 }
 nav div {
   display: flex;
@@ -104,7 +106,7 @@ nav button {
   font: 500 1rem "Fredoka", "Cairo", sans-serif;
   color: var(--text);
   background: var(--card);
-  border: 2px solid #3a2a38;
+  border: 2px solid #4d1c33;
   border-radius: 999px;
   padding: 8px 16px;
   cursor: pointer;
@@ -118,7 +120,7 @@ nav button[aria-pressed="true"] {
   color: #111;
 }
 button:focus-visible {
-  outline: 3px solid var(--cyan);
+  outline: 3px solid var(--cream);
   outline-offset: 2px;
 }
 h2 {
@@ -135,7 +137,7 @@ html[lang="ar"] h2 {
 }
 h2 span {
   font-family: "Kaushan Script", "Cairo", cursive;
-  color: var(--cyan);
+  color: var(--cream);
   font-size: 1.3rem;
   margin-inline-start: 10px;
 }
@@ -157,7 +159,7 @@ html[lang="ar"] h2 span {
   gap: 14px;
   align-items: center;
   background: var(--card);
-  border: 2px solid #2b212a;
+  border: 2px solid #3a1626;
   border-radius: 18px;
   padding: 12px 14px;
 }
@@ -200,7 +202,7 @@ html[lang="ar"] h2 span {
   display: block;
 }
 .lbp {
-  color: var(--cyan);
+  color: var(--cream);
   font-size: 0.85rem;
   font-weight: 600;
   display: block;
@@ -212,7 +214,7 @@ html[lang="ar"] h2 span {
   margin-top: 14px;
   text-align: center;
   border: 3px solid #fff;
-  box-shadow: 0 0 0 3px var(--purple);
+  box-shadow: 0 0 0 3px var(--plum);
 }
 .flav p {
   margin: 0;
@@ -285,7 +287,7 @@ html[lang="ar"] .add {
   color: #073b1b;
 }
 .add:focus-visible {
-  outline: 3px solid var(--cyan);
+  outline: 3px solid var(--cream);
   outline-offset: 2px;
 }
 .wrap {
@@ -311,7 +313,7 @@ html[lang="ar"] .add {
   place-items: center;
   cursor: pointer;
   padding: 0;
-  box-shadow: 0 0 0 3px var(--purple), 0 6px 20px #000a;
+  box-shadow: 0 0 0 3px var(--plum), 0 6px 20px #000a;
 }
 .badge {
   position: absolute;
@@ -347,7 +349,7 @@ body.lock {
   display: flex;
   flex-direction: column;
   background: var(--card);
-  border: 2px solid var(--purple);
+  border: 2px solid var(--plum);
   border-bottom: 0;
   border-radius: 22px 22px 0 0;
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -357,7 +359,7 @@ body.lock {
   align-items: center;
   justify-content: space-between;
   padding: 12px 18px;
-  border-bottom: 2px solid #2b212a;
+  border-bottom: 2px solid #3a1626;
 }
 .phead h2 {
   margin: 0;
@@ -370,7 +372,7 @@ body.lock {
 }
 .pfoot {
   padding: 14px 18px;
-  border-top: 2px solid #2b212a;
+  border-top: 2px solid #3a1626;
   display: grid;
   gap: 10px;
 }
@@ -380,7 +382,7 @@ body.lock {
   gap: 8px 10px;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 1px solid #2b212a;
+  border-bottom: 1px solid #3a1626;
 }
 .cn b {
   display: block;
@@ -411,7 +413,7 @@ body.lock {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 2px solid #3a2a38;
+  border: 2px solid #4d1c33;
   background: #000;
   color: #fff;
   font-size: 1.15rem;
@@ -427,7 +429,7 @@ body.lock {
 }
 .pbody hr {
   border: 0;
-  border-top: 2px dashed #3a2a38;
+  border-top: 2px dashed #4d1c33;
   margin: 10px 0;
 }
 .sum {
@@ -446,7 +448,7 @@ body.lock {
 }
 .sum small {
   display: block;
-  color: var(--cyan);
+  color: var(--cream);
   font-size: 0.85rem;
 }
 .btn {
@@ -474,11 +476,11 @@ html[lang="ar"] .btn {
 .btn.sec {
   background: #000;
   color: #fff;
-  border: 2px solid #3a2a38;
+  border: 2px solid #4d1c33;
 }
 .sheet button:focus-visible,
 .btn:focus-visible {
-  outline: 3px solid var(--cyan);
+  outline: 3px solid var(--cream);
   outline-offset: 2px;
 }
 .zoom {
@@ -488,7 +490,7 @@ html[lang="ar"] .btn {
   cursor: zoom-in;
 }
 .zoom:focus-visible {
-  outline: 3px solid var(--cyan);
+  outline: 3px solid var(--cream);
   outline-offset: 2px;
 }
 .lb[hidden] {
@@ -514,7 +516,7 @@ html[lang="ar"] .btn {
   object-fit: contain;
   border-radius: 18px;
   border: 3px solid #fff;
-  box-shadow: 0 0 0 4px var(--purple), 0 0 40px #ff3fa455;
+  box-shadow: 0 0 0 4px var(--plum), 0 0 40px #ff57ae55;
 }
 .lb p {
   margin: 0;
@@ -526,4 +528,61 @@ html[lang="ar"] .btn {
   position: absolute;
   top: calc(14px + env(safe-area-inset-top, 0px));
   inset-inline-end: 14px;
+}
+#menu,
+footer {
+  padding-inline: 18px;
+}
+.add {
+  box-shadow: 0 0 14px #ff57ae55;
+}
+.item {
+  box-shadow: inset 0 0 0 1px #ff57ae14;
+}
+.cn .tops {
+  display: block;
+  color: var(--yellow);
+  font-size: 0.85rem;
+}
+.rtops {
+  display: block;
+  color: var(--cream);
+  font-size: 0.85rem;
+}
+.tpq {
+  margin: 12px 0;
+  font-size: 1.15rem;
+  text-align: center;
+}
+.tplist {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 10px;
+}
+.tpi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #000;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.tpi:has(input:checked) {
+  border-color: var(--yellow);
+}
+.tpi input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--pink);
+  flex: none;
+}
+.tpi .tn {
+  flex: 1;
+}
+.tpi .tpr {
+  color: var(--cream);
+  font-size: 0.9rem;
+  white-space: nowrap;
 }
