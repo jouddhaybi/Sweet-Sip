@@ -1,5 +1,8 @@
 /* ===== SETTINGS ===== */
 var CONFIG = {
+  // Step 3: products, WhatsApp, rate and delivery fee now come from the database
+  // (menu-data.js). The values below are only used until it answers.
+  ordering: false, // the cart comes back in step 4 (flavor/topping pop-ups + saved orders)
   sheetUrl:
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRRiejCatJcQ7X7ae8bS83fGp3G4adJ0NaIg4D4u80nz9JnsUOY-Go2Alavi0Y8Q2s5fOCz77PRR-bl/pub?gid=1595696703&single=true&output=csv", // paste your published Google Sheet CSV link here
   whatsapp: "96170028357", // shop WhatsApp number with country code, no + or spaces, e.g. "96170123456"
@@ -19,6 +22,7 @@ var UI = {
     error: "Could not load the menu. Check your connection and try again.",
     retry: "Try again",
     lbp: "LBP",
+    from: "From",
     add: "Add to cart",
     added: "Added ✓",
     cart: "Your cart",
@@ -52,6 +56,7 @@ var UI = {
     error: "تعذّر تحميل القائمة. تحقق من اتصالك وحاول مرة أخرى.",
     retry: "حاول مرة أخرى",
     lbp: "ل.ل",
+    from: "ابتداءً من",
     add: "أضف إلى السلة",
     added: "تمت الإضافة ✓",
     cart: "سلّتك",
@@ -160,13 +165,13 @@ function num(s) {
 function prices(o) {
   var u = num(o.price_usd),
     l = num(o.price_lbp),
-    h = "";
+    h = o.from ? '<span class="from">' + esc(UI[lang].from) + "</span>" : "";
   if (l == null && u != null && CONFIG.lbpRate)
     l = Math.round(u * CONFIG.lbpRate / 1000) * 1000;
   if (u != null)
     h +=
       '<span class="usd" dir="ltr">$' +
-      esc(u % 1 ? u.toFixed(2) : u) +
+      esc(o._db ? u.toFixed(2) : u % 1 ? u.toFixed(2) : u) +
       "</span>";
   else if (o.price_usd)
     h += '<span class="usd">' + esc(o.price_usd) + "</span>";
@@ -367,7 +372,7 @@ function waUrl(lines, t) {
   );
 }
 function cartBtn(o) {
-  if (!CONFIG.whatsapp) return "";
+  if (!CONFIG.whatsapp || !CONFIG.ordering) return "";
   return (
     '<button class="add" type="button" data-c="' +
     esc(o.category) +
@@ -443,7 +448,7 @@ function cartRefresh() {
   }, 0);
   badge.textContent = n;
   badge.hidden = !n;
-  fab.hidden = !CONFIG.whatsapp;
+  fab.hidden = !CONFIG.whatsapp || !CONFIG.ordering;
   fab.setAttribute("aria-label", UI[lang].openCart);
   if (!sheet.hidden) renderCart();
   if (!tp.hidden) renderTp();
@@ -757,24 +762,16 @@ function render() {
   });
 }
 function load(quiet) {
-  if (!CONFIG.sheetUrl) {
-    say("setup");
-    return;
-  }
-  fetch(
-    CONFIG.sheetUrl +
-      (CONFIG.sheetUrl.indexOf("?") > -1 ? "&" : "?") +
-      "t=" +
-      Date.now()
-  )
-    .then(function(r) {
-      if (!r.ok) throw 0;
-      return r.text();
-    })
-    .then(function(t) {
-      if (t === lastRaw && items) return;
-      lastRaw = t;
-      items = toItems(parseCSV(t));
+  MenuData.fetchMenu()
+    .then(function(data) {
+      var raw = JSON.stringify(data);
+      if (raw === lastRaw && items) return;
+      lastRaw = raw;
+      var st = data.settings || {};
+      if (st.whatsapp) CONFIG.whatsapp = String(st.whatsapp);
+      if (st.exchange_rate != null) CONFIG.lbpRate = Number(st.exchange_rate) || 0;
+      if (st.delivery_fee != null) CONFIG.deliveryFeeLbp = Number(st.delivery_fee) || 0;
+      items = MenuData.toItems(data);
       render();
     })
     .catch(function() {

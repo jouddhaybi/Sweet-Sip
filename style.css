@@ -194,6 +194,14 @@ html[lang="ar"] h2 span {
   white-space: nowrap;
   line-height: 1.25;
 }
+.from {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--dark2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .usd {
   font-family: "Lilita One", "Cairo", sans-serif;
   color: var(--accent);

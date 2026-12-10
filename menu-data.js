@@ -1,0 +1,99 @@
+/* Reads this business's menu from its database (Supabase).
+   The key below is the PUBLIC one: it can only read the active menu and settings.
+   Each business has its own database, so only these two lines change per business. */
+var DB = {
+  url: "https://srzyparhlmhqwbdwzeyq.supabase.co",
+  key: "sb_publishable_ZQPKImnWMVnlWaXIrkdvDw_0iu2e5Cl"
+};
+
+var MenuData = (function () {
+  function get(path) {
+    return fetch(DB.url + "/rest/v1/" + path, {
+      headers: { apikey: DB.key },
+      cache: "no-store"
+    }).then(function (r) {
+      if (!r.ok) throw new Error("db " + r.status);
+      return r.json();
+    });
+  }
+
+  // Everything the menu needs, in one go. The database only returns active rows.
+  function fetchMenu() {
+    return Promise.all([
+      get("settings?select=business_name,business_name_ar,whatsapp,exchange_rate,delivery_fee,currency,second_currency&id=eq.1"),
+      get("categories?select=id,name,name_ar,sort_order&order=sort_order.asc,id.asc"),
+      get(
+        "products?select=id,category_id,name,name_ar,description,description_ar,price,image_url,sort_order," +
+          "flavors:product_flavors(id,name,name_ar,price,sort_order)," +
+          "toppings:product_toppings(id,name,name_ar,price,sort_order)" +
+          "&order=sort_order.asc,id.asc&flavors.order=sort_order.asc,id.asc&toppings.order=sort_order.asc,id.asc"
+      )
+    ]).then(function (r) {
+      return { settings: r[0][0] || {}, categories: r[1], products: r[2] };
+    });
+  }
+
+  function n(v) {
+    var x = Number(v);
+    return isFinite(x) ? x : 0;
+  }
+
+  // The lowest price a customer can pay for one: item price + cheapest flavor.
+  // Items with flavors are shown as "From" that price.
+  function startPrice(p) {
+    var fl = p.flavors || [];
+    if (!fl.length) return { lbp: n(p.price), from: false };
+    var min = Math.min.apply(null, fl.map(function (f) { return n(f.price); }));
+    return { lbp: n(p.price) + min, from: true };
+  }
+
+  // $ shown = LBP / rate, to 2 decimals. No rate = no $.
+  function toUsd(lbp, rate) {
+    rate = n(rate);
+    if (!rate) return null;
+    return Math.round((n(lbp) / rate) * 100) / 100;
+  }
+
+  // Turn database rows into the item objects the menu page draws.
+  // Products whose category is hidden (or missing) are left out.
+  function toItems(data) {
+    var rate = n(data.settings && data.settings.exchange_rate);
+    var cats = {};
+    (data.categories || [])
+      .slice()
+      .sort(function (a, b) { return n(a.sort_order) - n(b.sort_order) || a.id - b.id; })
+      .forEach(function (c, i) {
+      cats[c.id] = { c: c, i: i };
+    });
+    var out = [];
+    (data.products || []).forEach(function (p, k) {
+      var cat = cats[p.category_id];
+      if (!cat) return;
+      var sp = startPrice(p);
+      out.push({
+        _k: k,
+        _db: true,
+        id: p.id,
+        category: cat.c.name,
+        category_ar: cat.c.name_ar || "",
+        name: p.name,
+        name_ar: p.name_ar || "",
+        description: p.description || "",
+        description_ar: p.description_ar || "",
+        image: p.image_url || "",
+        order: String(cat.i * 100000 + n(p.sort_order)),
+        item_lbp: n(p.price),
+        price_lbp: String(sp.lbp),
+        price_usd: rate ? String(toUsd(sp.lbp, rate)) : "",
+        from: sp.from,
+        flavors_list: p.flavors || [],
+        toppings_list: p.toppings || []
+      });
+    });
+    return out;
+  }
+
+  return { fetchMenu: fetchMenu, toItems: toItems, startPrice: startPrice, toUsd: toUsd };
+})();
+
+if (typeof module !== "undefined") module.exports = { MenuData: MenuData, DB: DB };
