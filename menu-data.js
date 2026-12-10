@@ -20,7 +20,7 @@ var MenuData = (function () {
   // Everything the menu needs, in one go. The database only returns active rows.
   function fetchMenu() {
     return Promise.all([
-      get("settings?select=business_name,business_name_ar,whatsapp,exchange_rate,delivery_fee,currency,second_currency&id=eq.1"),
+      get("settings?select=business_name,business_name_ar,whatsapp,exchange_rate,delivery_fee,currency,second_currency,orders_on&id=eq.1"),
       get("categories?select=id,name,name_ar,sort_order&order=sort_order.asc,id.asc"),
       get(
         "products?select=id,category_id,name,name_ar,description,description_ar,price,image_url,sort_order," +
@@ -93,7 +93,36 @@ var MenuData = (function () {
     return out;
   }
 
-  return { fetchMenu: fetchMenu, toItems: toItems, startPrice: startPrice, toUsd: toUsd };
+  // Save the order in the database. The database works out every price itself.
+  // Resolves to { order_id, subtotal, delivery_fee, total, currency }.
+  // Rejects with an Error whose .db is true when the database refused the order
+  // (its message says why), and false when the network failed.
+  function placeOrder(name, phone, items) {
+    return fetch(DB.url + "/rest/v1/rpc/place_order", {
+      method: "POST",
+      headers: { apikey: DB.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_name: name, p_phone: phone, p_items: items }),
+      cache: "no-store"
+    }).then(
+      function (r) {
+        return r.text().then(function (t) {
+          var body = null;
+          try { body = t ? JSON.parse(t) : null; } catch (e) {}
+          if (r.ok && body && body.order_id) return body;
+          var err = new Error((body && body.message) || "db " + r.status);
+          err.db = !!(body && body.message) && r.status < 500;
+          throw err;
+        });
+      },
+      function () {
+        var err = new Error("network");
+        err.db = false;
+        throw err;
+      }
+    );
+  }
+
+  return { fetchMenu: fetchMenu, toItems: toItems, startPrice: startPrice, toUsd: toUsd, placeOrder: placeOrder };
 })();
 
 if (typeof module !== "undefined") module.exports = { MenuData: MenuData, DB: DB };
