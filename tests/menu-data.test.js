@@ -65,3 +65,13 @@ test("items carry names, Arabic, photo and prices for the page", () => {
 test("empty menu gives no items", () => {
   assert.deepEqual(MenuData.toItems({ settings: {}, categories: [], products: [] }), []);
 });
+
+// ---------- link to the loyalty card (step 8) ----------
+test("card link: shown only when the card is on and has an https address", () => {
+  assert.equal(MenuData.cardLink({ loyalty_on: true, card_url: "https://card.example.com" }), "https://card.example.com/");
+  assert.equal(MenuData.cardLink({ loyalty_on: true, card_url: "https://card.example.com/" }), "https://card.example.com/");
+  assert.equal(MenuData.cardLink({ loyalty_on: false, card_url: "https://card.example.com" }), "");
+  assert.equal(MenuData.cardLink({ loyalty_on: true, card_url: null }), "");
+  assert.equal(MenuData.cardLink({ loyalty_on: true, card_url: "javascript:alert(1)" }), "");
+  assert.equal(MenuData.cardLink(null), "");
+});

@@ -14,6 +14,7 @@ var UI = {
     tag: "Enjoy life, it’s delicious",
     love: "made with love",
     follow: "Follow us",
+    myCard: "My loyalty card",
     toggle: "عربي",
     loading: "Loading menu…",
     empty: "The menu is being updated. Please check back soon.",
@@ -59,6 +60,7 @@ var UI = {
     tag: "استمتع بالحياة، فهي لذيذة",
     love: "صُنع بحب",
     follow: "تابعنا",
+    myCard: "بطاقة الولاء",
     toggle: "English",
     loading: "جارٍ تحميل القائمة…",
     empty: "يتم تحديث القائمة. يرجى المحاولة لاحقًا.",
@@ -603,6 +605,7 @@ function render() {
   setText("love", u.love);
   setText("follow", u.follow);
   setText("lang", u.toggle);
+  setText("cardtext", u.myCard);
   cartRefresh();
   if (!items) return;
   if (!items.length) {
@@ -728,6 +731,12 @@ function load(quiet) {
       if (st.exchange_rate != null) CONFIG.lbpRate = Number(st.exchange_rate) || 0;
       if (st.delivery_fee != null) CONFIG.deliveryFeeLbp = Number(st.delivery_fee) || 0;
       CONFIG.ordering = st.orders_on !== false;
+      var cl = document.getElementById("cardlink");
+      if (cl) {
+        var href = MenuData.cardLink(st);
+        cl.hidden = !href;
+        if (href) cl.href = href;
+      }
       items = MenuData.toItems(data);
       render();
     })

@@ -20,7 +20,7 @@ var MenuData = (function () {
   // Everything the menu needs, in one go. The database only returns active rows.
   function fetchMenu() {
     return Promise.all([
-      get("settings?select=business_name,business_name_ar,whatsapp,exchange_rate,delivery_fee,currency,second_currency,orders_on&id=eq.1"),
+      get("settings?select=business_name,business_name_ar,whatsapp,exchange_rate,delivery_fee,currency,second_currency,orders_on,loyalty_on,card_url&id=eq.1"),
       get("categories?select=id,name,name_ar,sort_order&order=sort_order.asc,id.asc"),
       get(
         "products?select=id,category_id,name,name_ar,description,description_ar,price,image_url,sort_order," +
@@ -122,7 +122,15 @@ var MenuData = (function () {
     );
   }
 
-  return { fetchMenu: fetchMenu, toItems: toItems, startPrice: startPrice, toUsd: toUsd, placeOrder: placeOrder };
+  // Link to this business's loyalty card, or "" when the card is off or has
+  // no address. Only full https:// addresses are used.
+  function cardLink(st) {
+    if (!st || st.loyalty_on === false) return "";
+    var u = String(st.card_url || "").trim();
+    return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u.replace(/\/+$/, "") + "/" : "";
+  }
+
+  return { fetchMenu: fetchMenu, toItems: toItems, startPrice: startPrice, toUsd: toUsd, placeOrder: placeOrder, cardLink: cardLink };
 })();
 
 if (typeof module !== "undefined") module.exports = { MenuData: MenuData, DB: DB };
