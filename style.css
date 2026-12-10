@@ -194,6 +194,14 @@ html[lang="ar"] h2 span {
   white-space: nowrap;
   line-height: 1.25;
 }
+.from {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--dark2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .usd {
   font-family: "Lilita One", "Cairo", sans-serif;
   color: var(--accent);
@@ -752,6 +760,119 @@ footer a {
   filter: brightness(1.08);
 }
 .igfab:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ===== Step 4: flavor pop-up, checkout, order sent ===== */
+.tpq small {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.tpi .tpr b,
+.sum b {
+  font-weight: 600;
+}
+.tptot {
+  margin: 6px 0 0;
+  text-align: center;
+  font-weight: 600;
+  color: var(--dark2);
+}
+.sum.tot b {
+  color: var(--dark2);
+}
+.who {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.who label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--dark2);
+}
+.who input {
+  font: 400 1rem "Fredoka", "Cairo", sans-serif;
+  padding: 11px 14px;
+  border: 2px solid var(--btn);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--dark);
+  width: 100%;
+}
+.who input:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.who input:disabled {
+  opacity: 0.6;
+}
+.ferr {
+  margin: 0;
+  text-align: center;
+  color: #b3261e;
+  font-weight: 600;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.done {
+  text-align: center;
+  padding: 18px 6px;
+}
+.done .tick {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  background: #25d366;
+  color: #fff;
+}
+.done p {
+  margin: 6px 0;
+}
+.ferr:empty {
+  display: none;
+}
+
+/* Link to the loyalty card (step 8) */
+.cardlink {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 0.95rem "Fredoka", "Cairo", sans-serif;
+  color: var(--cream);
+  background: var(--dark);
+  border-radius: 999px;
+  padding: 7px 14px;
+  text-decoration: none;
+}
+html[lang="ar"] .cardlink {
+  font-family: "Cairo", sans-serif;
+}
+.cardlink[hidden] {
+  display: none;
+}
+.cardlink svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cardlink:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
