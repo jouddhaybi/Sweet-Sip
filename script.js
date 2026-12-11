@@ -1,22 +1,19 @@
-/* ===== SETTINGS ===== */
+/* WhatsApp, rate, delivery fee and ordering come from the database settings
+   (menu-data.js); these values are only used until it answers. */
 var CONFIG = {
-  // Step 3: products, WhatsApp, rate and delivery fee now come from the database
-  // (menu-data.js). The values below are only used until it answers.
-  ordering: true, // turned off when the owner switches online orders off (settings.orders_on)
-  whatsapp: "96170028357", // shop WhatsApp number with country code, no + or spaces, e.g. "96170123456"
-  lbpRate: 90000, // e.g. 89500. Used only when a row has no price_lbp. 0 = don't auto-convert
-  deliveryFeeLbp: 50000, // delivery fee in LBP added to every order
+  ordering: true, // false when the owner switches online orders off
+  whatsapp: "96170028357", // country code, digits only
+  lbpRate: 90000, // LBP per $; $ = LBP / rate
+  deliveryFeeLbp: 50000,
   refreshSeconds: 120 // how often the page checks the menu for changes (0 = only on load)
 };
-/* ==================== */
 var UI = {
   en: {
-    tag: "Enjoy life, it’s delicious",
     love: "made with love",
     follow: "Follow us",
     myCard: "My loyalty card",
     toggle: "عربي",
-    loading: "Loading menu…",
+    loading: "Loading menu",
     empty: "The menu is being updated. Please check back soon.",
     error: "Could not load the menu. Check your connection and try again.",
     retry: "Try again",
@@ -57,12 +54,11 @@ var UI = {
     openWa: "Open WhatsApp"
   },
   ar: {
-    tag: "استمتع بالحياة، فهي لذيذة",
     love: "صُنع بحب",
     follow: "تابعنا",
     myCard: "بطاقة الولاء",
     toggle: "English",
-    loading: "جارٍ تحميل القائمة…",
+    loading: "جارٍ تحميل القائمة",
     empty: "يتم تحديث القائمة. يرجى المحاولة لاحقًا.",
     error: "تعذّر تحميل القائمة. تحقق من اتصالك وحاول مرة أخرى.",
     retry: "حاول مرة أخرى",
@@ -128,31 +124,11 @@ function esc(s) {
 function tr(o, f) {
   return lang === "ar" && o[f + "_ar"] ? o[f + "_ar"] : o[f] || "";
 }
-function num(s) {
-  var n = parseFloat(String(s).replace(/,/g, ""));
-  return isNaN(n) ? null : n;
-}
+// "From" (items with flavors), then $ and LBP.
 function prices(o) {
-  var u = num(o.price_usd),
-    l = num(o.price_lbp),
-    h = o.from ? '<span class="from">' + esc(UI[lang].from) + "</span>" : "";
-  if (l == null && u != null && CONFIG.lbpRate)
-    l = Math.round(u * CONFIG.lbpRate / 1000) * 1000;
-  if (u != null)
-    h +=
-      '<span class="usd" dir="ltr">$' +
-      esc(o._db ? u.toFixed(2) : u % 1 ? u.toFixed(2) : u) +
-      "</span>";
-  else if (o.price_usd)
-    h += '<span class="usd">' + esc(o.price_usd) + "</span>";
-  if (l != null)
-    h +=
-      '<span class="lbp" dir="ltr">' +
-      l.toLocaleString("en-US") +
-      " " +
-      UI[lang].lbp +
-      "</span>";
-  return h;
+  var h = o.from ? '<span class="from">' + esc(UI[lang].from) + "</span>" : "";
+  if (o.price_usd !== "") h += '<span class="usd" dir="ltr">$' + Number(o.price_usd).toFixed(2) + "</span>";
+  return h + '<span class="lbp" dir="ltr">' + Number(o.price_lbp).toLocaleString("en-US") + " " + UI[lang].lbp + "</span>";
 }
 function imgUrl(u) {
   if (!u) return "";
@@ -173,7 +149,6 @@ var CART_KEY = "sg-cart2",
   lastOrder = null,
   me = { name: "", phone: "" };
 try {
-  localStorage.removeItem("sg-cart"); // old cart from the Google Sheet menu
   var saved = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
   if (Array.isArray(saved)) cart = saved;
   var m0 = JSON.parse(localStorage.getItem(ME_KEY) || "null");
@@ -251,7 +226,8 @@ function renderCart() {
   closeBtn.setAttribute("aria-label", u.close);
   if (!items) {
     document.getElementById("cart-title").textContent = u.cart;
-    cartbody.innerHTML = '<div class="msg">' + esc(u.loading) + "</div>";
+    cartbody.innerHTML = '<div class="skel sk-cart" role="status" aria-busy="true" aria-label="' + esc(u.loading) + '">' +
+      '<span class="sk sk-line"></span><span class="sk sk-line sk-short"></span><span class="sk sk-line"></span><span class="sk sk-line sk-short"></span></div>';
     cartfoot.innerHTML = "";
     return;
   }
@@ -575,6 +551,19 @@ function mark(id) {
     b.setAttribute("aria-pressed", b.dataset.id == id);
   });
 }
+// Grey placeholder of the menu (tabs, a heading and items) while it loads.
+function skeleton() {
+  if (io) io.disconnect();
+  var t = "", m = "";
+  for (var i = 0; i < 4; i++) t += '<span class="sk sk-tab" style="width:' + [92, 120, 84, 104][i] + 'px"></span>';
+  for (i = 0; i < 6; i++)
+    m += '<div class="item sk-item"><span class="em sk"></span><span><span class="sk sk-line" style="width:' +
+      [70, 55, 80, 60, 75, 50][i] + '%"></span><span class="sk sk-line sk-short"></span></span>' +
+      '<span class="sk-price"><span class="sk sk-line"></span><span class="sk sk-line sk-short"></span></span></div>';
+  tabs.innerHTML = t;
+  menu.innerHTML = '<div class="skel" role="status" aria-busy="true" aria-label="' + esc(UI[lang].loading) +
+    '"><span class="sk sk-h2"></span><div class="list">' + m + "</div></div>";
+}
 function say(key, retry) {
   tabs.innerHTML = "";
   if (io) io.disconnect();
@@ -589,7 +578,7 @@ function say(key, retry) {
     "</div>";
   if (retry)
     document.getElementById("retry").onclick = function() {
-      say("loading");
+      skeleton();
       load();
     };
 }
@@ -601,7 +590,6 @@ function render() {
   var u = UI[lang];
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  setText("tag", u.tag);
   setText("love", u.love);
   setText("follow", u.follow);
   setText("lang", u.toggle);
@@ -627,17 +615,7 @@ function render() {
       c = by[o.category] = { name: o.category, i: [] };
       cats.push(c);
     }
-    [
-      "subtitle",
-      "subtitle_ar",
-      "note",
-      "note_ar",
-      "flavors",
-      "flavors_ar",
-      "category_ar"
-    ].forEach(function(f) {
-      if (!c[f] && o[f]) c[f] = o[f];
-    });
+    if (!c.category_ar && o.category_ar) c.category_ar = o.category_ar;
     c.i.push(o);
   });
   tabs.innerHTML = "";
@@ -653,8 +631,7 @@ function render() {
   );
   cats.forEach(function(c, k) {
     var id = "c" + k,
-      title = tr(c, "category") || c.name;
-    if (lang === "ar" && c.category_ar) title = c.category_ar;
+      title = (lang === "ar" && c.category_ar) || c.name;
     var b = document.createElement("button");
     b.type = "button";
     b.textContent = title;
@@ -665,21 +642,10 @@ function render() {
       mark(id);
     };
     tabs.appendChild(b);
-    var sub = tr(c, "subtitle"),
-      note = tr(c, "note"),
-      fl = tr(c, "flavors");
-    var h =
-      '<section id="' +
-      id +
-      '"><h2>' +
-      esc(title) +
-      (sub ? "<span>" + esc(sub) + "</span>" : "") +
-      "</h2>" +
-      (note ? '<p class="note">' + esc(note) + "</p>" : "") +
-      '<div class="list">';
+    var h = '<section id="' + id + '"><h2>' + esc(title) + '</h2><div class="list">';
     c.i.forEach(function(x) {
       var im = imgUrl(x.image),
-        em = esc(x.emoji || "🍩"),
+        em = "🍩",
         d = tr(x, "description");
       h +=
         '<article class="item">' +
@@ -712,10 +678,7 @@ function render() {
         cartBtn(x) +
         "</article>";
     });
-    h +=
-      "</div>" +
-      (fl ? '<div class="flav"><p>' + esc(fl) + "</p></div>" : "") +
-      "</section>";
+    h += "</div></section>";
     menu.insertAdjacentHTML("beforeend", h);
     io.observe(document.getElementById(id));
   });
@@ -760,8 +723,7 @@ if (langBtn)
     render();
   };
 render();
-if (!items)
-  menu.innerHTML = '<div class="msg">' + esc(UI[lang].loading) + "</div>";
+if (!items) skeleton();
 load();
 if (CONFIG.refreshSeconds > 0) {
   setInterval(function() {
