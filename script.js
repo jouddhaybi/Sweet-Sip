@@ -735,7 +735,13 @@ function load(quiet) {
       if (cl) {
         var href = MenuData.cardLink(st);
         cl.hidden = !href;
-        if (href) cl.href = href;
+        cl.setAttribute("data-base", href);
+        if (href) cl.href = MenuData.cardHref(href, me);
+        // Use the latest saved name and phone (they may change at checkout).
+        cl.onclick = function() {
+          var b = cl.getAttribute("data-base");
+          if (b) cl.href = MenuData.cardHref(b, me);
+        };
       }
       items = MenuData.toItems(data);
       render();

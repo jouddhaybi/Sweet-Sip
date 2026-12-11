@@ -75,3 +75,14 @@ test("card link: shown only when the card is on and has an https address", () =>
   assert.equal(MenuData.cardLink({ loyalty_on: true, card_url: "javascript:alert(1)" }), "");
   assert.equal(MenuData.cardLink(null), "");
 });
+
+test("card link carries the saved phone and name so the card opens by itself", () => {
+  const base = "https://card.example.com/";
+  assert.equal(MenuData.cardHref(base, { name: "Rana", phone: "70 123 456" }), base + "#phone=70123456&name=Rana");
+  assert.equal(MenuData.cardHref(base, { name: " Rana  Haddad ", phone: "+961 70-123-456" }), base + "#phone=96170123456&name=Rana%20Haddad");
+  assert.equal(MenuData.cardHref(base, { name: "رنا & co", phone: "70123456" }), base + "#phone=70123456&name=" + encodeURIComponent("رنا & co"));
+  assert.equal(MenuData.cardHref(base, { name: "", phone: "70123456" }), base + "#phone=70123456");
+  assert.equal(MenuData.cardHref(base, { name: "Rana", phone: "123" }), base, "no valid phone: plain link");
+  assert.equal(MenuData.cardHref(base, null), base);
+  assert.equal(MenuData.cardHref("", { name: "Rana", phone: "70123456" }), "", "card off: no link");
+});

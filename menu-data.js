@@ -130,7 +130,18 @@ var MenuData = (function () {
     return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u.replace(/\/+$/, "") + "/" : "";
   }
 
-  return { fetchMenu: fetchMenu, toItems: toItems, startPrice: startPrice, toUsd: toUsd, placeOrder: placeOrder, cardLink: cardLink };
+  // The card link with the customer's saved phone and name after "#", so the
+  // card opens with no typing. Without a valid saved phone the link stays plain.
+  // After "#" so it never reaches a server log.
+  function cardHref(base, me) {
+    if (!base) return "";
+    var phone = String((me && me.phone) || "").replace(/\D/g, "");
+    if (phone.length < 7 || phone.length > 15) return base;
+    var name = String((me && me.name) || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    return base + "#phone=" + phone + (name ? "&name=" + encodeURIComponent(name) : "");
+  }
+
+  return { fetchMenu: fetchMenu, toItems: toItems, startPrice: startPrice, toUsd: toUsd, placeOrder: placeOrder, cardLink: cardLink, cardHref: cardHref };
 })();
 
 if (typeof module !== "undefined") module.exports = { MenuData: MenuData, DB: DB };
