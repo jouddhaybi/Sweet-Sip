@@ -92,7 +92,7 @@ test("phone: digits only, 7 to 15", () => {
   assert.ok(!Cart.validPhone("1234567890123456"));
 });
 
-test("WhatsApp message uses the saved order number and the database totals", () => {
+test("WhatsApp message uses the database totals and has no order number", () => {
   let c = Cart.add([], crepe, 11, [20, 21]);
   c = Cart.add(c, water, null, []);
   c = Cart.add(c, water, null, []);
@@ -100,7 +100,7 @@ test("WhatsApp message uses the saved order number and the database totals", () 
   const msg = Cart.message(c, items, { order_id: 42, subtotal: 585000, delivery_fee: 100000, total: 685000 },
     { name: "Joud", phone: "70123456" }, L, (o) => o.name, 90000);
   assert.equal(msg, [
-    "New order #42", "Name: Joud", "Phone: 70123456", "",
+    "New order", "Name: Joud", "Phone: 70123456", "",
     "1 × Crepe (Lotus) + Banana, Oreo — 495,000 LBP",
     "2 × Water — 90,000 LBP", "",
     "Subtotal: 585,000 LBP", "Delivery: 100,000 LBP", "Total: 685,000 LBP ($7.61)"

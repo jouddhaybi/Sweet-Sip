@@ -49,7 +49,6 @@ var UI = {
     ordersOff: "Online orders are closed right now.",
     cartChanged: "Something in your cart is no longer available. Please check your cart.",
     sent: "Order sent",
-    orderNo: "Order",
     sentText: "We got your order. WhatsApp should open now so you can send it to us.",
     openWa: "Open WhatsApp"
   },
@@ -94,7 +93,6 @@ var UI = {
     ordersOff: "الطلبات عبر الإنترنت مغلقة حاليًا.",
     cartChanged: "أحد المنتجات في سلّتك لم يعد متوفرًا. يرجى مراجعة السلة.",
     sent: "تم إرسال الطلب",
-    orderNo: "طلب",
     sentText: "وصلنا طلبك. سيفتح واتساب الآن لترسله لنا.",
     openWa: "افتح واتساب"
   }
@@ -234,7 +232,7 @@ function renderCart() {
   if (cartView === "done" && lastOrder) {
     document.getElementById("cart-title").textContent = u.sent;
     cartbody.innerHTML =
-      '<div class="done"><div class="tick" aria-hidden="true">✓</div><p><b>' + esc(u.orderNo) + " #" + lastOrder.id + "</b></p><p>" + esc(u.sentText) + "</p></div>";
+      '<div class="done"><div class="tick" aria-hidden="true">✓</div><p>' + esc(u.sentText) + "</p></div>";
     cartfoot.innerHTML =
       '<a class="btn go" href="' + esc(lastOrder.url) + '" target="_blank" rel="noopener">' + esc(u.openWa) + "</a>" +
       '<button class="btn sec" type="button" data-act="close">' + esc(u.close) + "</button>";
@@ -360,7 +358,7 @@ function sendOrder() {
         delivery: u.delivery, total: u.total, lbp: u.lbp
       }, nm, CONFIG.lbpRate);
       var url = "https://wa.me/" + String(CONFIG.whatsapp).replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
-      lastOrder = { id: order.order_id, url: url };
+      lastOrder = { url: url };
       cart = [];
       saveCart();
       cartView = "done";
