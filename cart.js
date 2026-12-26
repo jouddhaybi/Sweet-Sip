@@ -130,7 +130,7 @@ var Cart = (function () {
   // nm(obj) picks the name in the customer's language.
   function message(cart, items, order, customer, L, nm, rate) {
     function lbp(v) { return Math.round(n(v)).toLocaleString("en-US") + " " + L.lbp; }
-    var a = [L.neworder + " #" + order.order_id, L.name + ": " + customer.name, L.phone + ": " + customer.phone, ""];
+    var a = [L.neworder, L.name + ": " + customer.name, L.phone + ": " + customer.phone, ""];
     lines(cart, items).forEach(function (x) {
       var s = x.q + " × " + nm(x.item);
       if (x.flavor) s += " (" + nm(x.flavor) + ")";
