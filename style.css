@@ -875,3 +875,8 @@ html[lang="ar"] .cardlink {
   height: 18px;
   margin: 10px 0;
 }
+
+footer .by {
+  margin: 18px 0;
+  font-size: 0.85rem;
+}
